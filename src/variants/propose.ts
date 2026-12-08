@@ -227,6 +227,12 @@ function templateCandidate(doc:SlideDocument,profile:ReturnType<typeof analyze>,
     return true;
   };
   if(profile.title&&!assign([profile.title],["title"]))return null;
+  if(profile.sources.length&&!slots.some(s=>s.role==="source")){
+    const bottom=Math.max(0,...slots.map(s=>s.box.y+s.box.h));
+    const footerHeight=H-bottom-H*.014;
+    if(footerHeight<H*.032)return null;
+    slots.push({role:"source",align:undefined,box:rect(W*.05,bottom+H*.007,W*.90,footerHeight),items:[]});
+  }
   if(!assign(profile.sources,["source"]))return null;
   if(!assign(profile.images,slots.some(s=>s.role==="image")?["image"]:["content"]))return null;
   if(!assign(profile.texts,slots.some(s=>s.role==="body")?["body"]:["content"]))return null;
