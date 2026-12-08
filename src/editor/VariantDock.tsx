@@ -111,10 +111,11 @@ export function VariantGallery({items,original,loading,selectedId,onSelect,curre
     const timer=window.setTimeout(()=>setComputed({source:currentDocument,items:proposeGraphicVariants(currentDocument,24),slideId}),180);
     return()=>window.clearTimeout(timer);
   },[currentDocument,slideId]);
-  const ready=computed?.source===currentDocument&&computed.slideId===slideId;
-  const automatic=ready?computed.items:[];
+  const ready=computed!==null&&computed.source===currentDocument&&computed.slideId===slideId;
+  const automatic=ready&&computed?computed.items:[];
   const families=[...new Set(automatic.map(v=>v.family??"Autre"))];
-  const filtered=automatic.filter(v=>family==="all"||v.family===family);
+  const selectedFamily=families.includes(family)?family:"all";
+  const filtered=automatic.filter(v=>selectedFamily==="all"||v.family===selectedFamily);
   async function applyAutomatic(v:ProposedVariant){
     if(!ready||applying||disabled||dirty)return;
     setApplying(true);
@@ -130,7 +131,7 @@ export function VariantGallery({items,original,loading,selectedId,onSelect,curre
     <p className="variant-gallery-lead">Les idées de conception sont calculées localement, sans IA ; seule la version choisie est enregistrée.</p>
     <div className="variant-gallery-list" aria-label="Idées de conception automatiques">
       <strong>Idées de conception</strong>
-      {families.length>1&&<label>Composition <select aria-label="Filtrer les compositions" value={families.includes(family)?family:"all"} onChange={e=>setFamily(e.target.value)}><option value="all">Toutes</option>{families.map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
+      {families.length>1&&<label>Composition <select aria-label="Filtrer les compositions" value={selectedFamily} onChange={e=>setFamily(e.target.value)}><option value="all">Toutes</option>{families.map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
       {!ready&&<p className="variant-gallery-hint">Calcul des compositions…</p>}
       {ready&&!automatic.length&&<p className="variant-gallery-hint">Aucune composition suffisamment sûre pour ce contenu. Le HTML libre et les figures complexes restent intacts.</p>}
       {dirty&&automatic.length>0&&<p className="variant-gallery-hint">Les idées seront sélectionnables après la sauvegarde en cours.</p>}
