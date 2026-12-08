@@ -13,6 +13,7 @@ import { ThemeStudio } from "./editor/ThemeStudio";
 import { getSlideTheme } from "./editor/slideThemes";
 import { ShapePicker, shapeStyles, type ShapePreset } from "./editor/ShapePicker";
 import { VariantsStudio } from "./editor/VariantsStudio";
+import type { ProposedVariant } from "./variants/propose";
 import { VariantGallery, useSlideVariants, useVariantKeyboard, type VariantChoice } from "./editor/VariantDock";
 import { SpeakerNotesPane } from "./editor/SpeakerNotesPane";
 import { HistoryStudio } from "./editor/HistoryStudio";
@@ -511,6 +512,24 @@ export default function App() {
       setError(error instanceof Error?error.message:String(error));
       return false;
     }finally{switchingRef.current=false;setVariantSwitching(false);}
+  }
+  async function applyAutomaticVariant(variant:ProposedVariant,base:SlideDocument):Promise<boolean>{
+    if(!slideId||switchingRef.current||dirtyRef.current||draftRef.current!==base)return false;
+    const sourceId=slideId;
+    switchingRef.current=true;setVariantSwitching(true);
+    let target:VariantChoice|null=null;
+    try{
+      const saved=await command<{variants:{id:string;name:string}[]}>(token,{
+        action:"createVariants",slideId:sourceId,
+        variants:[{name:"Concepteur : "+variant.name,slide:{document:variant.document,notes:notesRef.current}}],
+      });
+      const first=saved.variants?.[0];
+      if(!first?.id)throw new Error("Impossible d’enregistrer la proposition.");
+      if(draftRef.current!==base||dirtyRef.current)return false;
+      target={id:first.id,name:first.name,document:variant.document,notes:notesRef.current};
+    }catch(error){setError(error instanceof Error?error.message:String(error));return false;}
+    finally{switchingRef.current=false;setVariantSwitching(false);setVariantRefreshKey(k=>k+1);}
+    return target?await selectVariant(target):false;
   }
   function updateObject(id: string, patch: Partial<SlideElement>) {
     if (!draft) return;
@@ -1083,7 +1102,7 @@ export default function App() {
                 {rightPane==="variants"||previewVariant?
                   <VariantGallery token={token} slideId={slideId??""} items={variants.items} original={variants.original} loading={variants.loading} error={variants.error}
                     selectedId={previewVariant?.id??draft.variantSelection?.activeId??null}
-                    currentDocument={previewVariant?.document??draft} dirty={dirty} disabled={variantSwitching}
+                    currentDocument={previewVariant?.document??draft} dirty={dirty} disabled={variantSwitching} onApplyAutomatic={applyAutomaticVariant}
                     onSelect={variant=>{void selectVariant(variant);}} onCompare={()=>setVariantsStudioOpen(true)}/>:
                   <PropertiesPanel document={draft} selectedIds={selectedIds} onSelect={setSelectedIds}
                     onChange={editDocument} tab={tab} onTabChange={setTab}
