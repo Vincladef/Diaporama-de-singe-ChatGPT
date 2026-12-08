@@ -7,13 +7,13 @@ import {inferPurpose} from "../preferences/profile.ts";
 import {listRelevantVisualPreferences,VisualReferenceUsedSchema} from "./visualPreferences.ts";
 
 
-export async function prepareIndependentVariantBrief(slideId:string,loadReferences=true){
+export async function prepareIndependentVariantBrief(slideId:string,loadReferences=false){
   const slide=await getSlide(slideId,"full");
   if(!("document" in slide))throw Error("slide_not_found");
   const instructions=await getCreationInstructions(slide.presentation_id);
   const purpose=inferPurpose(slide.document,slide.notes);
   const preferences=await listRelevantVisualPreferences(slide.presentation_id,purpose.kind,true);
-  let references=await searchVisualReferencePages({limit:7,kind:purpose.kind});
+  let references=loadReferences?await searchVisualReferencePages({limit:7,kind:purpose.kind}):{pages:[]};
   const warnings:string[]=[];
   if(loadReferences&&!references.pages.length){
     const firstPptx=instructions.references.find(r=>r.mimeType.includes("presentationml.presentation"));
@@ -46,16 +46,7 @@ export async function prepareIndependentVariantBrief(slideId:string,loadReferenc
     visualReferences:chosen.map(p=>({referenceId:p.referenceId,slideNumber:p.slideNumber,
       visualKind:p.visualKind,composition:p.layout.composition,score:p.score})),
     previewImages:selectedImages.filter(x=>x!==null),
-    steps:[
-      "Analyser la fonction pédagogique et les règles générales et locales.",
-      "Observer les pages de référence et les favoris visuels ; ne jamais recopier leur contenu scientifique.",
-      "Tenir compte des préférences classées par fonction pédagogique ; les choix isolés ne sont pas des règles et les variantes non choisies ne sont pas des rejets.",
-      "Inventer indépendamment trois directions graphiques liées à ce contenu précis, sans trois styles fixes.",
-      "Créer trois documents HTML/CSS/SVG complets, avec cadres et images utiles ; préserver le sens scientifique.",
-      "Transmettre les trois documents à create_independent_variants, avec leur justification.",
-      "Consulter list_variants et, si possible, des aperçus réellement rendus. Ne pas prétendre avoir vu les pixels sans capture."
-    ],
-    requiredCount:3,
+    variantCountRange:[2,8],
     generator:"ChatGPT via MCP (aucun modèle externe n'est appelé par le serveur)",
     warnings
   };

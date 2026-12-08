@@ -10,6 +10,10 @@ Projet indépendant de la version Codex.
 
 Ne jamais modifier le dépôt Codex, son site Netlify ni sa base Neon.
 
+## Règles de création (architecture actuelle)
+
+Le skill ChatGPT conception-diaporamas est la source unique des règles créatives générales. Neon conserve les instructions locales facultatives, les références et l'historique des retours. Les anciennes fiches sont archivées ; elles ne sont plus injectées. Le MCP expose des opérations techniques, et les variantes indépendantes acceptent 2 à 8 documents natifs, libres ou hybrides. Les workflows de préparation et de vérification sont paginés. Les sections historiques ci-dessous décrivent les étapes de développement, pas une méthode artistique obligatoire.
+
 ## Étapes 1 à 4 : moteur HTML/CSS, export PowerPoint et serveur MCP
 
 Fonctions disponibles : création, renommage et suppression de présentations ; ajout, duplication et suppression de diapositives ; édition HTML/CSS libre ; objets individuels texte, image et forme ; aperçu immédiat dans une iframe isolée ; notes ; sauvegarde et relecture dans Neon ; conflits de modification détectés par numéro de révision.

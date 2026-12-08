@@ -44,14 +44,14 @@ test("rejects losing the source's click animations",()=>{
   assert.equal(result.report.independent,false);
   assert.equal(result.report.findings.filter(x=>x.code==="animations_not_preserved").length,3);
 });
-test("rejects palette/font-only restyling with the exact same geometry",()=>{
+test("warns about matching geometry without blocking valid documents",()=>{
   const variants=triplet("Anxiété sociale");
   const a=made("<main><h1>Anxiété sociale</h1></main>","main{display:flex;padding:70px;background:#ffffee;color:red;font-family:Georgia}");
   const b=made("<main><h1>Anxiété sociale</h1></main>","main{display:flex;padding:70px;background:#ff0000;color:blue;font-family:Arial}");
   variants[0]!.slide.document=a;variants[1]!.slide.document=b;
   const result=prepareIndependentVariants({document:made("<p>Source</p>","p{margin:5px}"),notes:"Référence"},variants);
-  assert.equal(result.report.independent,false);
-  assert.ok(result.report.findings.some(x=>x.code==="only_cosmetic_difference"));
+  assert.equal(result.report.independent,true);
+  assert.ok(result.report.findings.some(x=>x.code==="only_cosmetic_difference"&&x.severity==="warning"));
 });
 test("recognises a genuine inline-layout difference",()=>{
   const a=made('<main style="display:grid;grid-template-columns:50% 50%;color:red"><h1>Titre</h1></main>',"h1{color:red}");
@@ -69,7 +69,7 @@ test("rejects duplicate concepts, missing authored HTML and altered format",()=>
   assert.ok(result.report.findings.some(x=>x.code==="duplicate_design_intent"));
   assert.ok(result.report.findings.some(x=>x.code==="missing_authored_document"));
   assert.ok(result.report.findings.some(x=>x.code==="aspect_ratio_changed"));
-  assert.throws(()=>prepareIndependentVariants({document:original,notes:""},options.slice(0,2)),/requires_three/);
+  assert.throws(()=>prepareIndependentVariants({document:original,notes:""},options.slice(0,1)),/invalid_independent_variant_count/);
 });
 test("retains the original citation exactly once if repeated in supplied notes",()=>{
   const base=made("<h1>Conditions expérimentales</h1>","h1{font-size:50px}");
@@ -77,4 +77,18 @@ test("retains the original citation exactly once if repeated in supplied notes",
   variants[0]!.slide.notes="Original study, DOI 123.\nConseil de narration";
   const result=prepareIndependentVariants({document:base,notes:"Original study, DOI 123."},variants);
   assert.equal(result.variants[0]?.slide.notes?.match(/Original study, DOI 123/g)?.length,1);
+});
+
+
+test("accepts two native structured alternatives",()=>{
+  const source=createEmptySlideDocument();
+  const options=triplet("Titre").slice(0,2);
+  options.forEach((candidate,index)=>{
+    const document=createEmptySlideDocument();
+    document.elements=[{id:"title",type:"text",text:"Titre",styles:{left:index*200+10,top:50,width:300,height:100}}];
+    candidate.slide.document=document;
+  });
+  const result=prepareIndependentVariants({document:source,notes:""},options);
+  assert.equal(result.report.independent,true);
+  assert.equal(result.variants.length,2);
 });

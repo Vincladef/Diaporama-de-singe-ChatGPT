@@ -1,7 +1,7 @@
 import type {SlideDocument,SlideElement} from "../domain/slide.ts";
 import type {InitialSlide} from "../mcp/documents.ts";
 
-/** Three authored documents are required. Never generate these from presets. */
+/** Authored alternatives can use any supported document mode. */
 export type IndependentVariantInput={
   name:string;
   designIntent:string;
@@ -60,7 +60,7 @@ export function prepareIndependentVariants(
   candidates:IndependentVariantInput[]
 ):{variants:{name:string;slide:InitialSlide}[];report:IndependentReport}{
   const findings:IndependentFinding[]=[];
-  if(candidates.length!==3)throw Error("requires_three_independent_variants");
+  if(candidates.length<2||candidates.length>8)throw Error("invalid_independent_variant_count");
   const names=new Set<string>();
   const concepts=new Set<string>();
   const signatures:string[]=[];
@@ -77,21 +77,20 @@ export function prepareIndependentVariants(
       variantIndices:[index],message:"Décrire une véritable idée graphique pour chaque proposition."});
     const intentKey=intent.toLocaleLowerCase("fr");
     if(concepts.has(intentKey))findings.push({severity:"error",code:"duplicate_design_intent",
-      variantIndices:[index],message:"Les trois directions artistiques doivent être indépendantes."});
+      variantIndices:[index],message:"Les directions artistiques doivent être indépendantes."});
     concepts.add(intentKey);
     const doc=candidate.slide.document;
-    // The authored route requires the complete document to avoid an implicit template.
-    if(!doc||!doc.freeform?.html?.trim()||!doc.freeform.css.trim()||
-       (doc.mode!=="freeform"&&doc.mode!=="hybrid"))
+    // A native document is valid; freeform documents must contain authored markup.
+    if(!doc||((doc.mode==="freeform"||doc.mode==="hybrid")&&!doc.freeform?.html?.trim()))
       findings.push({severity:"error",code:"missing_authored_document",
-        variantIndices:[index],message:"Fournir un document HTML/CSS/SVG intégral pour cette variante."});
+        variantIndices:[index],message:"Fournir un document de diapositive complet."});
     const signature=doc?layoutSignature(doc):"";
-    if(signature===sourceSignature)findings.push({severity:"error",code:"reused_source_layout",
+    if(signature===sourceSignature)findings.push({severity:"warning",code:"reused_source_layout",
       variantIndices:[index],message:"La composition reste celle de la diapositive d'origine."});
     for(let earlier=0;earlier<index;earlier++){
       if(signature&&signature===signatures[earlier])
-        findings.push({severity:"error",code:"only_cosmetic_difference",
-          variantIndices:[earlier,index],message:"Deux propositions partagent la même géométrie et structure HTML/CSS ; changer seulement les couleurs, images ou polices ne suffit pas."});
+        findings.push({severity:"warning",code:"only_cosmetic_difference",
+          variantIndices:[earlier,index],message:"Deux propositions partagent la même structure géométrique ; vérifier visuellement leur différence."});
     }
     signatures.push(signature);
     if(source.document.animations.length&&!doc?.animations.length)

@@ -73,8 +73,8 @@ const slim = (value: unknown): JsonObject => value && typeof value === "object" 
 
 function createServer(request: Request): McpServer {
   const server = new McpServer({
-    name: "diaporama-de-singe-chatgpt", version: "0.20.0",
-  }, { instructions: "You are controlling ONLY the private Diaporama de singe ChatGPT project. FOR NEW VISUAL REQUESTS, FOLLOW TWO PHASES: PHASE 1 is an ACTUAL VISUAL PREVIEW IN CHAT, NOT a slide write: after 3-5 style directions if needed, GENERATE real AI image candidates with the connected image-generation capability and DISPLAY them in the chat before approval; DO NOT default to diagrams: reject cosmetic SVG stick figures, circles, arbitrary arrows, charts without verified data, and AI-looking flowcharts. Only draw a meaningful diagram if its relationships are both essential and grounded. Prefer a strong text-free AI editorial illustration for a one-question-per-slide interview deck. Give each proposed visual its meaning, source or generation method, intended crop, composition and animation; provide a per-slide storyboard. Generic stock-reference photos, text-only promises and mere prompts DO NOT satisfy phase 1. The user should be able to inspect, reject or refine every proposed image and diagram from the chat. Generated previews may be provisional but must be genuinely made. Do NOT create or edit remote presentation slides during phase 1. Ask the user to select or refine. PHASE 2 begins ONLY after the user selects/approves the direction or explicitly instructs immediate execution. Then use create_presentation with multiple slides, edit_slides with multiple operations, and short outline reads. On projected slides, prohibit AI filler microheadings, repeated series labels, fictitious scientific plate IDs, decorative page counters, and inventing metadata. STRICT for interview question decks: ONE EXACT QUESTION and ZERO other visible words anywhere, including inside AI-generated pictures, SVG, background, ornament, annotations, counters or graphic labels. Do not add Baseline, Intervention, Follow-up, Work Design, Coping, scientific-looking graph labels, invented metrics or any explanatory captions. Keep explanations in presenter notes or chat, never projected. Generate visual assets without lettering, overlay the question separately as editable text. Do not imply a specific interview answer through speculative visual data. For visual work supply full freeform HTML/CSS; never assume a fixed template. Respect revision conflicts. Avoid changing the independent Codex project. For complete AI workflows, prefer compose_slides (graphic scenes), review_slides (diagnostics plus signed browser previews), repair_slides (safe bulk corrections), then review again. For creative work choose compose_diagrams, compare_variants, revise_variant and curate_images. generate_variants is DETERMINISTIC (layout/color transformations); for truly independent AI-authored alternatives use create_variants with distinct HTML/CSS documents. AFTER THE DESIGN GATE, for a COMPLETE presentation request, FIRST call get_creation_instructions, create the scientific source slides, then prepare_deck_workflow for consolidated slide-level briefs and follow its instructions. For each page inspect reference pixels, curate and inspect photos, independently compose THREE versions with create_independent_variants; inspect real pixels with inspect_visual_render, apply bounded corrections, and call verify_deck_workflow. Never claim a full pixel review if the verification reports absent captures. For any request for three AI variants, FIRST call prepare_independent_variants (which reads instructions, sources and reference pixels), author THREE separate complete HTML/CSS/SVG slide documents, then call create_independent_variants. BEFORE presenting a generated slide as visually checked, call inspect_visual_render to receive actual Chromium screenshot pixels as an image, examine their appearance together with reference images and DOM diagnostics, then if needed call apply_visual_correction and repeat inspect_visual_render with the same sessionId (max 3 screenshot passes and 2 corrections). Never claim aesthetic review without viewing screenshot pixels. Do not alter scientific content or citations in CSS fixes. NEVER use generate_variants, proposeGraphicVariants or compose_slides to simulate original AI variants. For PPTX visual references, use search_reference_compositions and inspect_reference_page to read actual saved slide PNGs, and render_reference_pages when missing. A renderer can approximate proprietary fonts/effects; never copy source content. inspect_creation_reference provides drawing geometry. For photos first curate_images then inspect_photo_candidates to see decoded pixels and three crops with source dimensions. Apply only a chosen candidate and retain credits and rights. Use ELK diagrams when relationships justify a scientific graph. For selected images, apply_images edits them with tracked credits. Templates are optional: preserve full HTML/CSS freedom. Use list_slide_history and restore_slide_revision for persistent recovery of saved edits; restoration requires a known revision. Before creating or improving ANY presentation, call get_creation_instructions, using presentationId for edits, and honor the stored global and presentation-specific rules (specific rules take priority if they conflict). Do not assume the instructions are empty. If toolCount exceeds the client-visible tool count, tell the user to refresh the plugin tools. When the user supplies slides or pictures, ALWAYS retain their original visual assets, not merely the text. Run inventory_source_visuals first; use place_source_image for image bytes, saved references or reuse from an existing slide, without routing via Canva or Adobe. Compare variants to detect lost HTML images and original diagrams; do not claim successful restyling when important visuals are missing. When a user attaches an image in ChatGPT, PREFER place_chat_image: ChatGPT supplies file.download_url and file.file_id automatically via openai/fileParams; never require Canva/Adobe or manually copied Base64. For already-saved image references or existing slides use place_source_image. Exports: PowerPoint rendering currently runs in the authenticated Web editor. Use prepare_export to guide the owner." });
+    name: "diaporama-de-singe-chatgpt", version: "0.20.1",
+  }, { instructions: "Operate only the Diaporama de singe ChatGPT project. Creative choices belong to the user and conception-diaporamas skill. Preserve source content, enforce revisions and content locks, and report actual rendering/export limitations. Load optional project-specific instructions when needed. Never claim an operation or visual inspection that was not performed. Keep the independent Codex project untouched." });
 
   const publishedToolNames: string[] = [];
   function register(name: string, title: string, description: string, schema: ToolSchema, write: boolean,
@@ -167,19 +167,19 @@ function createServer(request: Request): McpServer {
 
   register("workspace_status","État du projet",
     "Check supported MCP features and the separate ChatGPT stack. No secrets returned.",{},false,
-    async()=>({project:"Diaporama de singe ChatGPT",version:"0.20.0",storage:"Neon",transport:"Streamable HTTP",
-      toolCount:publishedToolNames.length,toolNames:publishedToolNames,toolCatalogVersion:"0.20.0",
+    async()=>({project:"Diaporama de singe ChatGPT",version:"0.20.1",storage:"Neon",transport:"Streamable HTTP",
+      toolCount:publishedToolNames.length,toolNames:publishedToolNames,toolCatalogVersion:"0.20.1",
       website:ORIGIN,mcp:RESOURCE,formats:["structured","freeform","hybrid"],
       exports:["PPTX fidèle (dans le navigateur)","PPTX éditable (dans le navigateur)","HTML/JSON via lien signé"],
-      capabilities:["bulk_create","batch_edit_atomic","reorder","folders","assets","variants","animations_data","click_reveals","projection_mode","import_pptx","deck_quality_audit","visual_copy","restyling_brief","signed_previews","visual_layout_review","bulk_auto_repair","high_level_compositions","tool_catalog_inventory","diagram_and_mindmap_generator","six_art_directions","variant_comparison_and_revision","image_multisearch_curation","batch_photo_treatments","persistent_slide_history","restorable_versions","export_preflight","persistent_creation_instructions","creation_reference_uploads","visual_reference_library","three_independent_ai_variants","chromium_pixel_capture","bounded_multimodal_visual_revision","sharp_image_inspection","elk_auto_layout_editable_science","visual_preferences_memory","integrated_deck_pipeline","real_variant_pixel_smoke","chat_file_params","direct_source_images","source_visual_inventory","source_image_preservation_checks","mcp_native_pptx_import","native_source_object_inventory","original_asset_reuse","persistent_content_locks","batch_native_restyling","source_integrity_comparison","chromium_batch_contact_sheets","server_editable_pptx_download"]}));
+      capabilities:["bulk_create","batch_edit_atomic","reorder","folders","assets","variants","animations_data","click_reveals","projection_mode","import_pptx","deck_quality_audit","visual_copy","restyling_brief","signed_previews","visual_layout_review","bulk_auto_repair","high_level_compositions","tool_catalog_inventory","diagram_and_mindmap_generator","six_art_directions","variant_comparison_and_revision","image_multisearch_curation","batch_photo_treatments","persistent_slide_history","restorable_versions","export_preflight","persistent_creation_instructions","creation_reference_uploads","visual_reference_library","independent_ai_variants","chromium_pixel_capture","bounded_multimodal_visual_revision","sharp_image_inspection","elk_auto_layout_editable_science","visual_preferences_memory","integrated_deck_pipeline","real_variant_pixel_smoke","chat_file_params","direct_source_images","source_visual_inventory","source_image_preservation_checks","mcp_native_pptx_import","native_source_object_inventory","original_asset_reuse","persistent_content_locks","batch_native_restyling","source_integrity_comparison","chromium_batch_contact_sheets","server_editable_pptx_download"]}));
 
   register("get_creation_instructions","Lire les instructions de création",
-    "MANDATORY before creating, improving or restyling slides: read the persistent artistic and animation instructions. Pass presentationId when working on an existing presentation. Presentation-specific instructions take precedence over global rules in case of conflict.",
+    "Read optional project-specific instructions and reference metadata. General creative rules live in the conception-diaporamas skill; archived prompts are not injected. Pass presentationId for an existing deck.",
     {presentationId:uuid.optional()},false,
     async a=>getCreationInstructions(a.presentationId));
 
   register("update_creation_instructions","Enregistrer les instructions de création",
-    "Update persistent creation instructions (global or for one presentation). An empty presentation-specific value clears its override, restoring global rules. The instructions are shared with the Web editor.",
+    "Save instructions for one presentation. Empty text clears the override. Global instructions are retired; a nonempty global update is rejected.",
     {scope:z.enum(["global","presentation"]),instructions:creationInstructionsSchema,
       presentationId:uuid.optional()},true,
     async a=>saveCreationInstructions(a.scope,a.instructions,a.presentationId));
@@ -272,7 +272,7 @@ function createServer(request: Request): McpServer {
     });
 
   register("get_improvement_brief","Préparer l'amélioration d'une présentation",
-    "Read get_creation_instructions with presentationId first. Summarize the COMPLETE slide deck for AI restyling in a single token-efficient call. Preserves important text, notes, source image origins and revision numbers without sending full HTML/CSS or embedded base64. Use before edit_slides and create_variants.",
+    "Read a compact restyling brief, including source text, notes, image origins and revisions. No slide is modified.",
     {presentationId:uuid,maxCharsPerSlide:z.number().int().min(200).max(3000).default(900),
       includeNotes:z.boolean().default(true)},false,
     async a=>{
@@ -302,7 +302,7 @@ function createServer(request: Request): McpServer {
     });
 
   register("make_visual_copy","Créer une copie graphique de toute la présentation",
-    "Create a NEW presentation from an existing deck using one of three deterministic graphic directions, preserving text, image URLs, HTML and notes. Source is never overwritten. For genuinely original AI design, use get_improvement_brief then edit_slides or create_variants.",
+    "Create a new deck from an existing deck using an optional deterministic graphic preset. Preserves source text, images, HTML and notes. Does not overwrite source.",
     {presentationId:uuid,direction:z.enum(["immersive","editorial","typographic"]).default("editorial"),
       title:z.string().min(1).max(180).optional()},true,
     async a=>{
@@ -325,7 +325,7 @@ function createServer(request: Request): McpServer {
     async a=>getSlide(a.id,a.scope));
 
   register("create_presentation","Créer une présentation complète",
-    "PHASE 2 ONLY: Before using this creation tool, present ACTUAL PREVIEWS in the chat: already-generated, TEXT-FREE AI image candidates as the preferred default, plus only genuinely necessary and accurate diagrams (if any), proposed crop/composition/animations and a per-slide storyboard. In interview question decks, mock-ups must already display exactly one unmodified question and no other visible text, including embedded visual labels. Mere links or descriptions of future visuals do not count; let the user pre-approve or revise the concrete mock-ups. Do not create remote slides until their approval or explicit order to proceed. Never create microheadings, page counts, pseudoscientific identifiers, footers or decorative labels. In one-question-per-slide decks, exactly that question must be the only visible text. Reject baseline/intervention/follow-up pseudo-diagrams, made-up statistics and purposeless SVG schematics; use meaningful text-free illustrations instead unless a precise diagram is expressly approved. Read get_creation_instructions first to apply persistent instructions and visual preferences. Create up to 40 slides in ONE call. IMPORTANT: prefer structured or hybrid slide elements for editable PowerPoint/Google Slides output (native text, images, shapes, SVG). Arbitrary freeform HTML is visually flexible; HTML text can be made editable, but CSS décor and photographs embedded in HTML may remain rasterized. Animations export as successive editable reveal views, not native effects. One initial slide if omitted.",
+    "Create a new presentation, up to 40 slides per call; defaults to one initial slide. Supports structured, freeform and hybrid documents. Structured elements support native PPTX export. Export limitations are reported by the relevant tools.",
     {title:z.string().min(1).max(180),folderId:uuid.optional(),
       slides:z.array(InitialSlideSchema).max(40).default([])},true,
     async a=>({presentation:await createDeck(a.title,a.slides,a.folderId)}));
@@ -593,7 +593,7 @@ function createServer(request: Request): McpServer {
 
 
   register("inspect_photo_candidates","Examiner les photographies et trois cadrages Sharp",
-    "After searching and curating, inspect up to three actual photos. Return real decoded Sharp crops (center, attention, entropy), source dimensions, adequacy, failures and original licensing metadata. Never automatically select the first hit. Available only for allowlisted public HTTPS image hosts; a picture is never evidence for scientific findings.",
+    "Inspect up to three decoded photos and alternative crops; returns source dimensions, image diagnostics, failures and licensing metadata. Restricted to permitted public HTTPS hosts.",
     {candidates:z.array(z.object({
        url:z.url().max(2500),title:z.string().max(200).default(""),
        credit:z.string().max(300).default(""),license:z.string().max(140).default(""),
@@ -746,20 +746,20 @@ function createServer(request: Request): McpServer {
     true,async a=>saveVariantPreference(a));
 
   register("prepare_deck_workflow","Préparer toutes les diapositives pour génération IA",
-    "One-call multi-slide preparation: collect exact original documents and speaker notes, persistent artistic instructions, relevant preferences and reference page IDs. Returns a strict ChatGPT MCP authoring sequence. Does not invoke a paid model or pretend to generate variants automatically. Call prepare_independent_variants for actual reference pixels on each slide before designing.",
-    {presentationId:uuid},false,async a=>prepareDeckWorkflow(a.presentationId));
+    "Read a page of original slides, notes, revisions and local instructions. No automatic design or photo search. Follow nextOffset for the remaining slides.",
+    {presentationId:uuid,offset:z.number().int().min(0).max(5000).default(0),limit:z.number().int().min(1).max(40).default(20)},false,async a=>prepareDeckWorkflow(a.presentationId,a.offset,a.limit));
 
   register("verify_deck_workflow","Vérifier le parcours de création et ses preuves visuelles",
-    "Inspect live Neon slide variants: exactly 3 saved alternatives per slide, distinct geometry signatures, HTML/CSS photographs, notes, click animation targets, and editable/fidelity export caveats. Also counts REAL persisted Chromium PNG captures and user preferences, if available. Explicitly distinguishes static verification from pixel examination; never claim images loaded from mere URLs.",
-    {presentationId:uuid},false,async a=>verifyDeckWorkflow(a.presentationId));
+    "Check a page of saved variants, source notes, animation targets, actual stored Chromium captures and export warnings. Optional expectedVariants specifies requested count. No mandatory photograph or artistic preset. Follow nextOffset.",
+    {presentationId:uuid,offset:z.number().int().min(0).max(5000).default(0),limit:z.number().int().min(1).max(80).default(40),expectedVariants:z.number().int().min(1).max(8).optional()},false,async a=>verifyDeckWorkflow(a.presentationId,a.offset,a.limit,a.expectedVariants));
 
-  register("prepare_independent_variants","Préparer trois variantes originales par IA",
-    "MANDATORY first step for creative alternatives. Reads exact source slide, presenter notes, all persistent instructions, semantic purpose, explicit contextual likes/dislikes, saved examples and visual reference PNGs. Automatically creates the first 3 previews if no images are cached; returns up to 3 ACTUAL images for the model to inspect. ChatGPT must then AUTHOR three independent HTML/CSS/SVG documents and save them using create_independent_variants. The server does not pretend to run an LLM.",
-    {slideId:uuid,loadReferences:z.boolean().default(true)},true,
+  register("prepare_independent_variants","Préparer des variantes originales",
+    "Read source slide, notes, revision and local instructions. Optionally load reference images with loadReferences=true. Does not author variants.",
+    {slideId:uuid,loadReferences:z.boolean().default(false)},true,
     async a=>prepareIndependentVariantBrief(a.slideId,a.loadReferences));
 
-  register("create_independent_variants","Enregistrer trois vraies variantes IA",
-    "Save EXACTLY 3 separately AI-authored HTML/CSS/SVG documents, each with a unique graphic concept and its rationale. Reject same layout or color/font-only transformations; preserve original presenter notes and scientific sources, and require the latest observed source revision. Does not mutate the active slide. Prefer prepare_independent_variants first.",
+  register("create_independent_variants","Enregistrer des variantes indépendantes",
+    "Save 2 to 8 independently authored structured, freeform or hybrid slide documents. Requires source revision and preserves source notes. Similar layout signatures are reported as warnings. Does not activate variants.",
     {slideId:uuid,expectedRevision:z.number().int().min(1),
       variants:z.array(z.object({
         name:z.string().trim().min(1).max(120),
@@ -767,11 +767,11 @@ function createServer(request: Request): McpServer {
         referenceObservation:z.string().max(1500).optional(),
         referencesUsed:VisualReferenceUsedSchema.optional(),
         slide:InitialSlideSchema
-      }).strict()).length(3)},true,
+      }).strict()).min(2).max(8)},true,
     async a=>saveIndependentVariants(a.slideId,a.expectedRevision,a.variants));
 
   register("generate_variants","Proposer jusqu’à six variantes graphiques",
-    "OPTIONAL non-AI quick transformations of color/layout. DETERMINISTIC and not independent AI creations. Use ONLY if the user explicitly requests fast automatic restyling. For three original AI concepts use prepare_independent_variants then create_independent_variants.",
+    "Optional deterministic preset transformations, not AI-authored alternatives. Supports 3 to 6 variants.",
     {slideId:uuid,count:z.number().int().min(3).max(6).default(6)},true,
     async a=>{
       const slide=await getSlide(a.slideId,"full");
@@ -822,7 +822,7 @@ function createServer(request: Request): McpServer {
     SourceImagePlacementSchema.shape,true,async a=>placeSourceImage(a));
 
   register("inventory_source_visuals","Inventorier les visuels existants sans télécharger leurs données",
-    "MANDATORY BEFORE RESTYLING an existing presentation: inspect native images, HTML <img>, CSS background images and SVG counts. Lists compact fingerprints and per-slide sourceImageIndex usable with place_source_image; never returns long Base64 payloads. On variants use compare_variants to detect missing original images and scientific diagrams. Does not modify slides.",
+    "Inventory native and HTML image references, CSS backgrounds and SVG counts; returns compact fingerprints and source image indices without image payloads. Does not modify slides.",
     {presentationId:uuid,slideId:uuid.optional(),offset:z.number().int().min(0).default(0),
       limit:z.number().int().min(1).max(60).default(40)},false,async a=>{
       const selected=a.slideId?[await getSlide(a.slideId,"full")]:
@@ -853,7 +853,7 @@ function createServer(request: Request): McpServer {
     async a=>({assets:await listAssets(a.presentationId,a.limit)}));
 
   register("create_variants","Créer des propositions graphiques",
-    "Low-level save up to eight authored alternative documents. For the normal workflow of three original AI concepts use prepare_independent_variants then create_independent_variants (diversity checks + notes preservation). Does not alter active slide.",
+    "Save up to eight alternative slide documents. Does not alter the active slide.",
     {slideId:uuid,variants:z.array(z.object({name:z.string().max(120),slide:InitialSlideSchema})).min(1).max(8)},true,
     async a=>createVariants(a.slideId,a.variants));
 
@@ -935,7 +935,7 @@ function createServer(request: Request): McpServer {
     async a=>compareWithSource(a.presentationId,a.sourcePresentationId));
 
   register("render_deck_batch","Capturer plusieurs diapositives réellement",
-    "Render a bounded batch (maximum three slides per call) using actual server Chromium pixels and return one compact contact-sheet PNG, image diagnostics, error list and nextOffset. Iterate to review all 40; it is NOT a simulated preview or a 40-slide background job.",
+    "Capture a bounded batch of up to three slides with real Chromium pixels. Returns contact sheet, diagnostics, errors and nextOffset; repeat until nextOffset is null.",
     {presentationId:uuid,offset:z.number().int().min(0).default(0),
       limit:z.number().int().min(1).max(3).default(3)},false,
     async a=>renderDeckBatch(a.presentationId,a.offset,a.limit));
