@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS public.slide_layout_packs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), pack jsonb NOT NULL CHECK (jsonb_typeof(pack) = 'object'), created_at timestamptz NOT NULL DEFAULT now());

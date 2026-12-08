@@ -55,7 +55,9 @@ export function VariantsStudio({token,slideId,document,notes,dirty,onClose,onSel
     catch{setError("Copie impossible ; ouvre ChatGPT et demande trois variantes IA indépendantes pour la diapositive "+slideId+".");}
   }
   function generateQuick(){
-    setProposals(proposeGraphicVariants(document,6));
+    const next=proposeGraphicVariants(document,8);
+    setProposals(next);
+    setError(next.length?"":"Aucune composition suffisamment sûre pour cette diapositive.");
   }
   async function persist(){
     if(!proposals.length)return;
@@ -73,7 +75,7 @@ export function VariantsStudio({token,slideId,document,notes,dirty,onClose,onSel
     ...alternatives.map(v=>({id:v.id,name:v.name,document:v.document,notes:v.notes,description:"Variante enregistrée et accessible depuis le MCP",stored:true})),
   ];
   async function choose(candidate:(typeof candidates)[number]){
-    if(loading||choosing)return;
+    if(loading||choosing||(!candidate.stored&&dirty))return;
     setChoosing(candidate.id);setError("");
     try{
       let target:{id:string;name:string;document:SlideDocument;notes:string}=candidate;
@@ -93,7 +95,7 @@ export function VariantsStudio({token,slideId,document,notes,dirty,onClose,onSel
     <div className="studio-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
       <section className="studio-dialog variants-studio" role="dialog" aria-modal="true" aria-label="Comparer les variantes graphiques">
         <header className="studio-header">
-          <div><strong>Compositions</strong><span>Trois compositions IA originales ; outils rapides facultatifs</span></div>
+          <div><strong>Compositions</strong><span>Compositions automatiques et variantes IA indépendantes</span></div>
           <button onClick={onClose} aria-label="Fermer les variantes" className="studio-close">×</button>
         </header>
         <div className="studio-variant-toolbar ai-variant-workflow">
@@ -105,12 +107,12 @@ export function VariantsStudio({token,slideId,document,notes,dirty,onClose,onSel
             {copied?"Commande copiée ✓":"Copier la commande pour ChatGPT"}
           </button>
           <details className="quick-variant-tools">
-            <summary>Variations rapides sans IA</summary>
+            <summary>Idées de conception sans IA</summary>
             <div className="quick-variant-content">
-              <p>Transformations déterministes de la composition actuelle, utiles pour un essai rapide, mais différentes de trois créations originales.</p>
-              <button type="button" disabled={loading} onClick={generateQuick}>Proposer six transformations</button>
+              <p>Agencements calculés à partir des objets, des dimensions et de la densité de la diapositive. Le thème et le contenu sont conservés. Le HTML libre complexe n’est pas réagencé automatiquement.</p>
+              <button type="button" disabled={loading} onClick={generateQuick}>Proposer jusqu’à huit compositions</button>
               {proposals.length>0&&<button type="button" disabled={loading||dirty} onClick={()=>void persist()}>
-                {loading?"Enregistrement…":"Conserver ces transformations"}
+                {loading?"Enregistrement…":"Conserver ces compositions"}
               </button>}
             </div>
           </details>
