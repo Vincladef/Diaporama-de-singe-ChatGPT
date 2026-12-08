@@ -1,4 +1,5 @@
 import type { SlideDocument, SlideElement } from "../domain/slide.ts";
+import {BUILTIN_TEMPLATES,type LayoutTemplate} from "./templates.ts";
 
 export interface ProposedVariant {
   name:string;
@@ -183,6 +184,10 @@ function candidate(doc:SlideDocument,profile:ReturnType<typeof analyze>,r:Recipe
       positions.push(...grid(ordered,region,r.cols,gap,true));
     }else return null;
   }
+  return finalize(doc,profile,positions,r.name,r.family,r.align,r.header==="center"?1.35:1.10);
+}
+function finalize(doc:SlideDocument,profile:ReturnType<typeof analyze>,positions:[Item,Box][],name:string,family:string,align:"left"|"center"|"right",titleScale:number,description="Agencement adaptatif ; thème et contenu conservés."):Candidate|null{
+  const {width:W,height:H}=doc.canvas;
   if(positions.length!==profile.items.length||!positions.length)return null;
   // Fixed native objects (including diagrams and locked groups) are not moved.
   // Treat every substantial occupied rectangle as an obstacle; full-bleed background shapes are exempt.
@@ -194,7 +199,7 @@ function candidate(doc:SlideDocument,profile:ReturnType<typeof analyze>,r:Recipe
     const [item,b]=positions[i]!;
     if(b.x<0||b.y<0||b.x+b.w>W+.1||b.y+b.h>H+.1||b.w<=0||b.h<=0||
        fixed.some(f=>overlap(f.b,b)>1)||positions.slice(0,i).some(([,other])=>overlap(other,b)>1))return null;
-    const f=fit(item,b,H,r.align,r.header==="center"?1.35:1.10);
+    const f=fit(item,b,H,align,titleScale);
     if(!f)return null;
     styles.set(item.element.id,f.style);score+=f.quality;
   }
@@ -206,11 +211,35 @@ function candidate(doc:SlideDocument,profile:ReturnType<typeof analyze>,r:Recipe
   if(distance(signature,original)<.015)return null;
   const occupied=positions.reduce((s,[,b])=>s+area(b),0)/(W*H);
   score=score/positions.length*.84+Math.min(.8,occupied)*.16;
-  return {variant:{name:r.name,description:"Agencement adaptatif ; thème et contenu conservés.",family:r.family,document:out},score,signature};
+  return {variant:{name,description,family,document:out},score,signature};
+}
+function templateCandidate(doc:SlideDocument,profile:ReturnType<typeof analyze>,template:LayoutTemplate):Candidate|null{
+  const {width:W,height:H}=doc.canvas;
+  const slots=template.slots.map(s=>({role:s.role,align:s.align,box:rect(s.x*W,s.y*H,s.w*W,s.h*H),items:[] as Item[]}));
+  const assign=(items:Item[],roles:("title"|"body"|"image"|"source"|"content")[])=>{
+    for(const item of items){
+      const compatible=slots.filter(s=>roles.some(r=>r===s.role));
+      if(!compatible.length)return false;
+      const best=compatible.sort((a,b)=>
+        (b.box.w*b.box.h/(b.items.length+1))-(a.box.w*a.box.h/(a.items.length+1)))[0]!;
+      best.items.push(item);
+    }
+    return true;
+  };
+  if(profile.title&&!assign([profile.title],["title"]))return null;
+  if(!assign(profile.sources,["source"]))return null;
+  if(!assign(profile.images,slots.some(s=>s.role==="image")?["image"]:["content"]))return null;
+  if(!assign(profile.texts,slots.some(s=>s.role==="body")?["body"]:["content"]))return null;
+  // Do not display empty decorative placeholders or example content.
+  if(slots.some(s=>s.role==="image"&&!s.items.length))return null;
+  const positions=slots.flatMap(s=>grid(s.items,s.box,1,H*.018,true));
+  return finalize(doc,profile,positions,template.name,"Modèles importés",
+    slots.find(s=>s.role==="title")?.align??"left",1.08,
+    template.source+" ; "+template.license+" ; agencement uniquement.");
 }
 const distance=(a:number[],b:number[])=>a.reduce((s,v,i)=>s+Math.abs(v-(b[i]??0)),0)/Math.max(1,a.length);
 /** Deterministic suggestions; unsupported slides deliberately return fewer (possibly zero). */
-export function proposeGraphicVariants(current:SlideDocument,count:number=3):ProposedVariant[]{
+export function proposeGraphicVariants(current:SlideDocument,count:number=3,templates:LayoutTemplate[]=BUILTIN_TEMPLATES,templatesOnly=false):ProposedVariant[]{
   // Arbitrary authored HTML, SVG overlays and embedded web pages must not be blindly reflowed.
   if(current.webPage||current.mode==="freeform"||current.freeform?.html.trim())return [];
   // CSS can position native objects via selectors or transforms. Only a simple body background/color is safe.
@@ -218,7 +247,7 @@ export function proposeGraphicVariants(current:SlideDocument,count:number=3):Pro
   if(css&&!/^(?:(?:html\s*,\s*)?body\s*\{\s*(?:(?:background(?:-color)?|color)\s*:[^{};]+;?\s*)+\}\s*)+$/.test(css))return [];
   const profile=analyze(current);
   if(!profile.items.length||profile.items.length>30)return [];
-  const remaining=library.map(r=>candidate(current,profile,r)).filter((v):v is Candidate=>v!==null)
+  const remaining=[...(templatesOnly?[]:library.map(r=>candidate(current,profile,r))),...templates.slice(0,400).map(t=>templateCandidate(current,profile,t))].filter((v):v is Candidate=>v!==null)
     .sort((a,b)=>b.score-a.score||a.variant.name.localeCompare(b.variant.name,"fr"));
   const chosen:Candidate[]=[];
   const limit=clamp(Math.floor(count)||3,1,24);
