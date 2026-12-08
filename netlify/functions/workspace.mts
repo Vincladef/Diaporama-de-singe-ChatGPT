@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { z, ZodError } from "zod";
+import {packSchema} from "../../src/variants/templates";
 import { createEmptySlideDocument, SlideDocumentSchema } from "../../src/domain/slide";
 import { createDeck, addSlides, createVariants, listVariants, saveAssets, listAssets, activateVariant } from "../../src/mcp/store";
 import { recordSlideHistory, listSlideHistory } from "../../src/mcp/history";
@@ -186,6 +187,21 @@ export default async function workspace(request: Request): Promise<Response> {
     } catch { return result({ ok: false, error: "invalid_json" }, 400); }
 
     switch (data.action) {
+      case "listLayoutPacks":{
+        const packs=await db.query("SELECT id::text AS id,pack,created_at FROM public.slide_layout_packs ORDER BY created_at DESC LIMIT 50",[]);
+        return result({ok:true,packs});
+      }
+      case "saveLayoutPack":{
+        const pack=packSchema.parse(data.pack);
+        const rows=await db.query("INSERT INTO public.slide_layout_packs(pack) SELECT $1::jsonb WHERE (SELECT COUNT(*) FROM public.slide_layout_packs)<50 RETURNING id::text AS id,pack,created_at",[JSON.stringify(pack)]);
+        if(!rows[0])return result({error:"layout_pack_limit"},409);
+        return result({ok:true,item:rows[0]},201);
+      }
+      case "deleteLayoutPack":{
+        const id=idSchema.parse(data.id);
+        const rows=await db.query("DELETE FROM public.slide_layout_packs WHERE id=$1::uuid RETURNING id::text AS id",[id]);
+        return result({ok:true,removed:rows.length===1});
+      }
       case "renderReferencePages":{
         const id=idSchema.parse(data.id);
         const start=z.number().int().min(1).max(100).parse(data.start);
