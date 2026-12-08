@@ -402,7 +402,8 @@ export default async function workspace(request: Request): Promise<Response> {
           name:z.string().min(1).max(120),
           slide:z.object({ document:SlideDocumentSchema,notes:notesSchema.optional() }),
         })).min(1).max(8).parse(data.variants);
-        const resultData=await createVariants(slideId,variants);
+        const expectedRevision=z.number().int().min(1).optional().parse(data.expectedRevision);
+        const resultData=await createVariants(slideId,variants,expectedRevision);
         return result({ok:true,...resultData},201);
       }
       case "listVariants": {
