@@ -1,4 +1,6 @@
-import {useEffect,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
+import {BUILTIN_TEMPLATES} from "../variants/templates";
+import {TemplateLibrary,useTemplatePacks} from "./TemplateLibrary";
 import {proposeGraphicVariants,type ProposedVariant} from "../variants/propose";
 import type {SlideDocument} from "../domain/slide";
 import {command} from "../lib/api";
@@ -102,16 +104,19 @@ export function VariantSwitcher({items,original,loading,selectedId,onSelect,onCo
 type GalleryProps=ControlsProps&{currentDocument:SlideDocument;error:string;dirty:boolean;token:string;slideId:string;onApplyAutomatic:(variant:ProposedVariant,source:SlideDocument)=>Promise<boolean>;};
 export function VariantGallery({items,original,loading,selectedId,onSelect,currentDocument,error,dirty,disabled,token,slideId,onApplyAutomatic,onCompare}:GalleryProps){
   const feedback=useVisualFeedback(token,slideId);
-  const [computed,setComputed]=useState<{source:SlideDocument;items:ProposedVariant[];slideId:string}|null>(null);
+  const library=useTemplatePacks(token);
+  const [packId,setPackId]=useState("all");
+  const templates=useMemo(()=>packId==="builtin"?BUILTIN_TEMPLATES:packId==="all"?[...BUILTIN_TEMPLATES,...library.packs.flatMap(p=>p.pack.templates)]:library.packs.find(p=>p.id===packId)?.pack.templates??[],[packId,library.packs]);
+  const [computed,setComputed]=useState<{source:SlideDocument;items:ProposedVariant[];slideId:string;templates:typeof templates;packId:string}|null>(null);
   const [family,setFamily]=useState("all");
   const [more,setMore]=useState(false);
   const [applying,setApplying]=useState(false);
   useEffect(()=>{setFamily("all");setMore(false);},[slideId]);
   useEffect(()=>{
-    const timer=window.setTimeout(()=>setComputed({source:currentDocument,items:proposeGraphicVariants(currentDocument,24),slideId}),180);
+    const timer=window.setTimeout(()=>setComputed({source:currentDocument,items:proposeGraphicVariants(currentDocument,24,templates,packId!=="all"),slideId,templates,packId}),180);
     return()=>window.clearTimeout(timer);
-  },[currentDocument,slideId]);
-  const ready=computed!==null&&computed.source===currentDocument&&computed.slideId===slideId;
+  },[currentDocument,slideId,templates,packId]);
+  const ready=computed!==null&&computed.source===currentDocument&&computed.slideId===slideId&&computed.templates===templates&&computed.packId===packId;
   const automatic=ready&&computed?computed.items:[];
   const families=[...new Set(automatic.map(v=>v.family??"Autre"))];
   const selectedFamily=families.includes(family)?family:"all";
@@ -129,13 +134,14 @@ export function VariantGallery({items,original,loading,selectedId,onSelect,curre
       <span>{items.length+1} version{items.length>0?"s":""}</span>
     </header>
     <p className="variant-gallery-lead">Les idées de conception sont calculées localement, sans IA ; seule la version choisie est enregistrée.</p>
+    <TemplateLibrary library={library} selected={packId} onSelect={v=>{setPackId(v);setFamily("all");setMore(false);}}/>
     <div className="variant-gallery-list" aria-label="Idées de conception automatiques">
       <strong>Idées de conception</strong>
       {families.length>1&&<label>Composition <select aria-label="Filtrer les compositions" value={selectedFamily} onChange={e=>setFamily(e.target.value)}><option value="all">Toutes</option>{families.map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
       {!ready&&<p className="variant-gallery-hint">Calcul des compositions…</p>}
       {ready&&!automatic.length&&<p className="variant-gallery-hint">Aucune composition suffisamment sûre pour ce contenu. Le HTML libre et les figures complexes restent intacts.</p>}
       {dirty&&automatic.length>0&&<p className="variant-gallery-hint">Les idées seront sélectionnables après la sauvegarde en cours.</p>}
-      {filtered.slice(0,more?24:10).map((v,index)=><button key={v.name} type="button" className="variant-gallery-card" disabled={disabled||dirty||applying} onClick={()=>void applyAutomatic(v)} title={v.description}>
+      {filtered.slice(0,more?24:10).map((v,index)=><button key={v.name+"-"+index} type="button" className="variant-gallery-card" disabled={disabled||dirty||applying} onClick={()=>void applyAutomatic(v)} title={v.description}>
         <span className="variant-gallery-image"><SlideThumbnail document={v.document} index={index+1}/></span>
         <span className="variant-gallery-label"><b>{v.name}</b></span>
       </button>)}
