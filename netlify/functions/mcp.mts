@@ -310,7 +310,7 @@ function createServer(request: Request): McpServer {
       if(source.nextOffset!==null||source.slides.length>40)throw new Error("visual_copy_limit_40_slides");
       const map={immersive:0,editorial:1,typographic:2} as const;
       const styles=source.slides.filter((s):s is DbSlide=>"document" in s).map(s=>({
-        document:proposeGraphicVariants(s.document)[map[a.direction as keyof typeof map]]!.document,
+        document:proposeGraphicVariants(s.document)[map[a.direction as keyof typeof map]]?.document??s.document,
         notes:s.notes,
       }));
       const created=await createDeck(a.title??(source.presentation.title+" · "+a.direction).slice(0,180),
@@ -770,15 +770,16 @@ function createServer(request: Request): McpServer {
       }).strict()).min(2).max(8)},true,
     async a=>saveIndependentVariants(a.slideId,a.expectedRevision,a.variants));
 
-  register("generate_variants","Proposer jusqu’à six variantes graphiques",
-    "Optional deterministic preset transformations, not AI-authored alternatives. Supports 3 to 6 variants.",
-    {slideId:uuid,count:z.number().int().min(3).max(6).default(6)},true,
+  register("generate_variants","Proposer des compositions adaptatives",
+    "Deterministic content-adaptive layouts, not AI-authored alternatives. Returns up to eight safe candidates; complex HTML may yield none. Preserves theme and content.",
+    {slideId:uuid,count:z.number().int().min(1).max(8).default(6)},true,
     async a=>{
       const slide=await getSlide(a.slideId,"full");
       if(!("document" in slide))throw new Error("slide_not_found");
-      const proposed=proposeGraphicVariants(slide.document,a.count as 3|4|5|6);
+      const proposed=proposeGraphicVariants(slide.document,a.count);
+      if(!proposed.length)return {slideId:a.slideId,created:0,variants:[],reason:"Aucune composition suffisamment sûre pour ce document."};
       return {slideId:a.slideId,...await createVariants(a.slideId,
-        proposed.map(v=>({name:v.name,slide:{document:v.document,notes:slide.notes}})))};
+        proposed.map(v=>({name:v.name,slide:{document:v.document,notes:slide.notes}})),slide.revision)};
     });
 
   register("place_image","Placer ou remplacer une image",
