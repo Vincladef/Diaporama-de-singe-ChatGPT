@@ -67,6 +67,7 @@ async function mockPrivateWorkspace(page:Page){
    }
    const data=JSON.parse(req.postData()||"{}") as {action?:string;slideId?:string;
       feedback?:{category:string;kind:string;content:string}};
+   if(data.action==="listLayoutPacks")return json({ok:true,packs:[]});
    if(data.action==="listVariants"){
      const index=slides.findIndex(s=>s.id===data.slideId);
      return json({ok:true,variants:alternatives[index]??[]});
@@ -146,6 +147,12 @@ test("real built React app is usable on phones: library, editor, tabs, tools, va
      await page.getByRole("button",{name:"Je n'aime pas"}).first().waitFor({timeout:6000});
      assert.equal(await page.locator(".slide-rail").count(),0,
        "choosing variants should restore canvas space");
+     await page.getByRole("region",{name:"Bibliothèque de modèles"}).waitFor();
+     await page.getByLabel("Choisir un pack de modèles").selectOption("builtin");
+     await page.getByRole("button",{name:/^Modèles/}).click();
+     await page.getByText("Importer depuis GitHub",{exact:true}).waitFor();
+     assert.ok((await fitCheck(page,"model-library-"+size.name)).maxScrollWidth<=size.width+2);
+     await page.getByRole("button",{name:/^Modèles/}).click();
      await page.screenshot({path:"artifacts/mobile/"+size.name+"-variants.png"});
      await page.getByRole("button",{name:"Fermer les variantes ou les outils"}).click();
      assert.equal(await page.locator(".editor-sidebar").count(),0,"drawer closes visibly");
@@ -160,18 +167,12 @@ test("real built React app is usable on phones: library, editor, tabs, tools, va
      await page.getByRole("button",{name:"Consignes de création (MCP)"}).waitFor({timeout:5000});
      await page.getByRole("button",{name:"Quitter"}).waitFor({timeout:5000});
      await page.getByRole("button",{name:"Consignes de création (MCP)"}).click();
-     await page.getByRole("heading",{name:"Socle général"}).waitFor({timeout:5000});
-     await page.getByRole("button",{name:/Styles graphiques/}).click();
-     await page.getByRole("button",{name:/Voir l.exemple 2 de Éditorial suisse/}).click();
-     await page.getByRole("button",{name:/Agrandir l.exemple 2 de Éditorial suisse/}).click();
-     await page.getByRole("dialog",{name:/Galerie agrandie/}).waitFor({timeout:5000});
-     await page.getByRole("button",{name:"Fermer l’image"}).click();
-     const promptFit=await fitCheck(page,"prompt-library-"+size.name);
-     assert.ok(promptFit.maxScrollWidth<=size.width+2,
-       "prompt library horizontal overflow at "+size.width+": "+JSON.stringify(promptFit));
-     await page.getByRole("button",{name:"Supprimer le style Éditorial suisse"}).waitFor({timeout:5000});
-     await page.getByRole("button",{name:"Journal des feedbacks"}).click();
-     await page.getByRole("heading",{name:"Journal des feedbacks"}).waitFor({timeout:5000});
+     await page.getByRole("heading",{name:"Références visuelles"}).waitFor({timeout:5000});
+     await page.getByRole("heading",{name:"Exemples visuels"}).waitFor({timeout:5000});
+     const promptFit=await fitCheck(page,"reference-library-"+size.name);
+     assert.ok(promptFit.maxScrollWidth<=size.width+2,"reference library overflow");
+     await page.getByRole("button",{name:"Historique des retours"}).click();
+     await page.getByRole("heading",{name:"Historique des retours"}).waitFor({timeout:5000});
      await page.getByText("Variante choisie : B").waitFor({timeout:5000});
      await page.getByRole("button",{name:"+ Ajouter un feedback"}).click();
      await page.locator("#new-feedback-text").fill("Je préfère une mise en page plus sobre.");
@@ -180,7 +181,7 @@ test("real built React app is usable on phones: library, editor, tabs, tools, va
      const journalFit=await fitCheck(page,"feedback-journal-"+size.name);
      assert.ok(journalFit.maxScrollWidth<=size.width+2,"feedback journal overflow at "+
        size.width+": "+JSON.stringify(journalFit));
-     await page.getByRole("button",{name:"Fermer les instructions"}).click();
+     await page.getByRole("button",{name:"Fermer",exact:true}).click();
    }else{
      assert.equal(await nav.isVisible(),false,"desktop/tablet should hide mobile nav");
    }
@@ -213,7 +214,7 @@ test("on small phones the non-authenticated login stays fully visible",
  }
 });
 
-test("prompt gallery uses exactly two columns on desktop and loads its SVG examples",
+test("desktop library exposes model import without removed prompt editors",
  {timeout:45000},async()=>{
  const server=await preview({preview:{port:5194,host:"127.0.0.1",strictPort:true},logLevel:"error"});
  const browser=await chromium.launch({headless:true});
@@ -224,24 +225,10 @@ test("prompt gallery uses exactly two columns on desktop and loads its SVG examp
   await page.locator(".library-deck-open").first().click();
   await page.locator(".slides-extra-actions summary").click();
   await page.getByRole("button",{name:"Consignes de création (MCP)"}).click();
-  await page.getByRole("button",{name:/Styles graphiques/}).click();
-  const grid=page.locator(".prompt-card-grid");
-  await grid.waitFor();
-  const columns=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-  assert.equal(columns,2,"style cards should use two spacious columns on desktop");
-  const image=page.locator(".prompt-gallery-cover img").first();
-  await image.waitFor();
-  await assert.doesNotReject(async()=>{
-   await image.evaluate(async (node:HTMLImageElement)=>{
-    if(node.complete)return;
-    await new Promise<void>((resolve,reject)=>{
-     node.addEventListener("load",()=>resolve(),{once:true});
-     node.addEventListener("error",()=>reject(new Error("example image missing")),{once:true});
-    });
-   });
-  });
-  assert.ok(await image.evaluate((node:HTMLImageElement)=>node.naturalWidth>0),
-    "original SVG sample should load");
+  await page.getByRole("heading",{name:"Références visuelles"}).waitFor();
+  await page.getByRole("heading",{name:"Consignes propres à cette présentation"}).waitFor();
+  assert.ok((await fitCheck(page,"references-desktop")).maxScrollWidth<=1542);
+  assert.equal(await page.getByRole("heading",{name:"Socle général"}).count(),0);
   await page.screenshot({path:"artifacts/mobile/prompt-library-desktop.png"});
   await page.close();
  }finally{
