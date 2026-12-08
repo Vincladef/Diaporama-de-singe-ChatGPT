@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import {proposeGraphicVariants,type ProposedVariant} from "../variants/propose";
 import type {SlideDocument} from "../domain/slide";
 import {command} from "../lib/api";
 import {SlideThumbnail} from "./SlideThumbnail";
@@ -98,9 +99,27 @@ export function VariantSwitcher({items,original,loading,selectedId,onSelect,onCo
   </div>;
 }
 
-type GalleryProps=ControlsProps&{currentDocument:SlideDocument;error:string;dirty:boolean;token:string;slideId:string;};
-export function VariantGallery({items,original,loading,selectedId,onSelect,currentDocument,error,dirty,disabled,token,slideId}:GalleryProps){
+type GalleryProps=ControlsProps&{currentDocument:SlideDocument;error:string;dirty:boolean;token:string;slideId:string;onApplyAutomatic:(variant:ProposedVariant,source:SlideDocument)=>Promise<boolean>;};
+export function VariantGallery({items,original,loading,selectedId,onSelect,currentDocument,error,dirty,disabled,token,slideId,onApplyAutomatic,onCompare}:GalleryProps){
   const feedback=useVisualFeedback(token,slideId);
+  const [computed,setComputed]=useState<{source:SlideDocument;items:ProposedVariant[];slideId:string}|null>(null);
+  const [family,setFamily]=useState("all");
+  const [more,setMore]=useState(false);
+  const [applying,setApplying]=useState(false);
+  useEffect(()=>{setFamily("all");setMore(false);},[slideId]);
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>setComputed({source:currentDocument,items:proposeGraphicVariants(currentDocument,24),slideId}),180);
+    return()=>window.clearTimeout(timer);
+  },[currentDocument,slideId]);
+  const ready=computed?.source===currentDocument&&computed.slideId===slideId;
+  const automatic=ready?computed.items:[];
+  const families=[...new Set(automatic.map(v=>v.family??"Autre"))];
+  const filtered=automatic.filter(v=>family==="all"||v.family===family);
+  async function applyAutomatic(v:ProposedVariant){
+    if(!ready||applying||disabled||dirty)return;
+    setApplying(true);
+    try{await onApplyAutomatic(v,currentDocument);}finally{setApplying(false);}
+  }
   const source=original??{id:"original",name:"A · Originale",document:currentDocument,notes:""};
   const visible=[source,...items];
   return <aside className="variant-gallery" aria-label="Galerie des compositions">
@@ -108,7 +127,20 @@ export function VariantGallery({items,original,loading,selectedId,onSelect,curre
       <strong>Compositions</strong>
       <span>{items.length+1} version{items.length>0?"s":""}</span>
     </header>
-    <p className="variant-gallery-lead">Un clic choisit la version utilisée et enregistrée pour cette diapositive.</p>
+    <p className="variant-gallery-lead">Les idées de conception sont calculées localement, sans IA ; seule la version choisie est enregistrée.</p>
+    <div className="variant-gallery-list" aria-label="Idées de conception automatiques">
+      <strong>Idées de conception</strong>
+      {families.length>1&&<label>Composition <select aria-label="Filtrer les compositions" value={families.includes(family)?family:"all"} onChange={e=>setFamily(e.target.value)}><option value="all">Toutes</option>{families.map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
+      {!ready&&<p className="variant-gallery-hint">Calcul des compositions…</p>}
+      {ready&&!automatic.length&&<p className="variant-gallery-hint">Aucune composition suffisamment sûre pour ce contenu. Le HTML libre et les figures complexes restent intacts.</p>}
+      {dirty&&automatic.length>0&&<p className="variant-gallery-hint">Les idées seront sélectionnables après la sauvegarde en cours.</p>}
+      {filtered.slice(0,more?24:10).map((v,index)=><button key={v.name} type="button" className="variant-gallery-card" disabled={disabled||dirty||applying} onClick={()=>void applyAutomatic(v)} title={v.description}>
+        <span className="variant-gallery-image"><SlideThumbnail document={v.document} index={index+1}/></span>
+        <span className="variant-gallery-label"><b>{v.name}</b></span>
+      </button>)}
+      {filtered.length>10&&<button type="button" onClick={()=>setMore(v=>!v)}>{more?"Moins de suggestions":"Davantage de suggestions"}</button>}
+    </div>
+    <div className="variant-gallery-header"><strong>Versions enregistrées et IA</strong><button type="button" onClick={onCompare}>Comparer</button></div>
     <div className="variant-gallery-list">
       {visible.map((item,index)=>{
         const chosen=index===0?(!selectedId||selectedId===original?.id):selectedId===item.id;
@@ -117,7 +149,7 @@ export function VariantGallery({items,original,loading,selectedId,onSelect,curre
           <button className={"variant-gallery-card"+(chosen?" is-current":"")} type="button"
           disabled={disabled} aria-pressed={chosen} onClick={()=>onSelect(index===0?original:item)}>
           <span className="variant-gallery-image"><SlideThumbnail document={view} index={index+1}/></span>
-          <span className="variant-gallery-label"><b>{letters[index]} · {index===0?"Originale":shortName(item.name)}</b>{chosen&&<span>✓</span>}</span>
+          <span className="variant-gallery-label"><b>{letters[index]??String(index+1)} : {index===0?"Originale":shortName(item.name)}</b>{chosen&&<span>✓</span>}</span>
           {chosen&&dirty&&<small>Enregistrement automatique en cours</small>}
           </button>
           {item.id!=="original"&&<VariantFeedbackActions
