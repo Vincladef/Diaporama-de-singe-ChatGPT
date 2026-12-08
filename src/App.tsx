@@ -516,16 +516,18 @@ export default function App() {
   async function applyAutomaticVariant(variant:ProposedVariant,base:SlideDocument):Promise<boolean>{
     if(!slideId||switchingRef.current||dirtyRef.current||draftRef.current!==base)return false;
     const sourceId=slideId;
+    const revision=currentRef.current?.slides.find(s=>s.id===sourceId)?.revision;
+    if(revision===undefined)return false;
     switchingRef.current=true;setVariantSwitching(true);
     let target:VariantChoice|null=null;
     try{
       const saved=await command<{variants:{id:string;name:string}[]}>(token,{
-        action:"createVariants",slideId:sourceId,
+        action:"createVariants",slideId:sourceId,expectedRevision:revision,
         variants:[{name:"Concepteur : "+variant.name,slide:{document:variant.document,notes:notesRef.current}}],
       });
       const first=saved.variants?.[0];
       if(!first?.id)throw new Error("Impossible d’enregistrer la proposition.");
-      if(draftRef.current!==base||dirtyRef.current)return false;
+      if(draftRef.current!==base||dirtyRef.current||currentRef.current?.slides.find(s=>s.id===sourceId)?.revision!==revision)return false;
       target={id:first.id,name:first.name,document:variant.document,notes:notesRef.current};
     }catch(error){setError(error instanceof Error?error.message:String(error));return false;}
     finally{switchingRef.current=false;setVariantSwitching(false);setVariantRefreshKey(k=>k+1);}
