@@ -19,6 +19,7 @@ import { editImageStyles } from "../../src/images/edit";
 import { trackUnsplashDownload } from "../../src/images/track";
 import { searchImages, getSourceStatuses, ImageSourceSchema } from "../../src/images/search";
 import { proposeGraphicVariants } from "../../src/variants/propose";
+import {BUILTIN_TEMPLATES,packSchema} from "../../src/variants/templates";
 import { prepareIndependentVariantBrief, saveIndependentVariants } from "../../src/mcp/independentVariants";
 import {prepareDeckWorkflow,verifyDeckWorkflow} from "../../src/mcp/creationWorkflow";
 import {VisualReferenceUsedSchema,listSlidePreferences,listRelevantVisualPreferences,saveVariantPreference} from "../../src/mcp/visualPreferences";
@@ -776,7 +777,9 @@ function createServer(request: Request): McpServer {
     async a=>{
       const slide=await getSlide(a.slideId,"full");
       if(!("document" in slide))throw new Error("slide_not_found");
-      const proposed=proposeGraphicVariants(slide.document,a.count);
+      const stored=await database().query("SELECT pack FROM public.slide_layout_packs ORDER BY created_at DESC LIMIT 50",[]);
+      const templates=[...BUILTIN_TEMPLATES,...stored.flatMap(row=>{const parsed=packSchema.safeParse(row.pack);return parsed.success?parsed.data.templates:[];})];
+      const proposed=proposeGraphicVariants(slide.document,a.count,templates);
       if(!proposed.length)return {slideId:a.slideId,created:0,variants:[],reason:"Aucune composition suffisamment sûre pour ce document."};
       return {slideId:a.slideId,...await createVariants(a.slideId,
         proposed.map(v=>({name:v.name,slide:{document:v.document,notes:slide.notes}})),slide.revision)};
