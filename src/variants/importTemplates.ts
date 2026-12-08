@@ -29,7 +29,7 @@ function shapes(root:Rec,w:number,h:number,placeholderOnly:boolean):Shape[]{
  for(const tag of ["p:sp","p:pic","p:graphicFrame"]){
   for(const value of arr(tree[tag])){
    const s=rec(value),nv=rec(s[tag==="p:sp"?"p:nvSpPr":tag==="p:pic"?"p:nvPicPr":"p:nvGraphicFramePr"]);
-   const ph=rec(rec(nv["p:nvPr"])["p:ph"]),has=Object.keys(ph).length>0;
+   const properties=rec(nv["p:nvPr"]),ph=rec(properties["p:ph"]),has="p:ph" in properties;
    if(placeholderOnly&&!has)continue;
    const kind=str(ph["@_type"])||"obj",idx=str(ph["@_idx"])||"0";
    if(["dt","sldNum","hdr"].includes(kind))continue;
@@ -68,6 +68,10 @@ export async function importPowerPointTemplates(bytes:ArrayBuffer,filename:strin
   const layoutShapes=shapes(layout,w,h,true).map(s=>({...s,box:inherited(s,masters)}));
   const candidates=shapes(root,w,h,isLayout);
   const slots=candidates.map(s=>inherited(s,isLayout?masters:layoutShapes)).filter((s):s is LayoutSlot=>!!s);
+  if(!isLayout&&!slots.some(s=>s.role==="title")){
+    const top=slots.filter(s=>s.role==="body"&&s.y<.24&&s.w>.3).sort((a,b)=>a.y-b.y||b.w-a.w)[0];
+    if(top)top.role="title";
+  }
   // No sample text, assets, fonts, external relationships or scripts are stored.
   const label=str(rec(root["p:cSld"])["@_name"])||str(root["@_matchingName"])||path.split("/").pop()!.replace(".xml","");
   const raw={id:"ppt-"+path.split("/").pop()!.replace(".xml",""),name:label.slice(0,120),source:filename.slice(0,180),license:license.slice(0,180),slots};
