@@ -69,3 +69,33 @@ test("simple hybrid background is kept and empty slides yield no proposals",()=>
  assert.ok(variants.every(v=>v.document.freeform?.css===doc.freeform?.css));
  assert.deepEqual(proposeGraphicVariants(createEmptySlideDocument()),[]);
 });
+
+test("imported template uses its actual slots without replacing content",async()=>{
+ const {BUILTIN_TEMPLATES,templateSchema}=await import("./templates.ts");
+ assert.equal(BUILTIN_TEMPLATES.length,6);
+ assert.ok(BUILTIN_TEMPLATES.every(t=>templateSchema.safeParse(t).success));
+ const doc=createEmptySlideDocument();
+ doc.elements=[text("title","Un titre",80,70,1000,130,70),text("body","Explication courte",80,230,800,230,40),image("figure",900,250,800,550)];
+ const imported={id:"test-template",name:"Figure à gauche importée",source:"fixture.pptx",license:"test",slots:[
+ {role:"image" as const,x:.04,y:.1,w:.44,h:.8},{role:"title" as const,x:.52,y:.1,w:.44,h:.18},{role:"body" as const,x:.52,y:.34,w:.44,h:.56}
+ ]};
+ const variants=proposeGraphicVariants(doc,8,[imported],true);
+ assert.equal(variants.length,1);
+ assert.equal(variants[0]?.name,imported.name);
+ assert.equal(parseFloat(String(variants[0]?.document.elements.find(e=>e.id==="figure")?.styles.left)),76.8);
+ assert.deepEqual(variants[0]?.document.elements.map(({styles,...e})=>e),doc.elements.map(({styles,...e})=>e));
+});
+test("PowerPoint mask extraction keeps only geometry and explicit provenance",async()=>{
+ const {default:JSZip}=await import("jszip");
+ const {importPowerPointTemplates}=await import("./importTemplates.ts");
+ const zip=new JSZip();
+ zip.file("ppt/presentation.xml",'<p:presentation xmlns:p="p"><p:sldSz cx="10000000" cy="6000000"/></p:presentation>');
+ zip.file("ppt/slideLayouts/slideLayout1.xml",'<p:sldLayout xmlns:p="p" xmlns:a="a"><p:cSld name="Two zones"><p:spTree>'+
+ '<p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="500000" y="400000"/><a:ext cx="9000000" cy="1000000"/></a:xfrm></p:spPr><p:txBody><a:p><a:r><a:t>DO NOT COPY</a:t></a:r></a:p></p:txBody></p:sp>'+
+ '<p:sp><p:nvSpPr><p:nvPr><p:ph idx="1" type="body"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="500000" y="1800000"/><a:ext cx="9000000" cy="3600000"/></a:xfrm></p:spPr></p:sp>'+
+ '</p:spTree></p:cSld></p:sldLayout>');
+ const {pack}=await importPowerPointTemplates(await zip.generateAsync({type:"arraybuffer"}),"test.potx","Usage personnel");
+ assert.equal(pack.templates.length,1);assert.equal(pack.templates[0]?.slots.length,2);
+ assert.equal(pack.templates[0]?.slots[0]?.role,"title");
+ assert.ok(!JSON.stringify(pack).includes("DO NOT COPY"));
+});
